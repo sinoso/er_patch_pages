@@ -1,0 +1,20 @@
+<!doctype html>
+<html lang="ko"><head>
+  <script data-erpatch-redirect>
+  (() => {
+    const destination = new URL("../../archive.html", location.href);
+    destination.search = location.search;
+    const version = location.hash.slice(1);
+    if (["13.2","13.1","13.0b","13.0a","13.0","12.7","12.6","12.5b","12.5a","12.5","12.4a","12.4","12.3a","12.3","12.2c","12.2b","12.2a","12.2","12.1b","12.1a","12.1","12.0b","12.0a","12.0"].includes(version)) destination.pathname = new URL("../../" + version + "/index.html", location.href).pathname;
+    const site = new URL("https://sinoso.github.io/er_patch_pages/");
+    const published = location.origin === site.origin && location.pathname.startsWith(site.pathname);
+    if (published) {
+      try {
+        sessionStorage.setItem("erpatch:redirect-attribution", JSON.stringify({
+          destination: destination.href, referrer: document.referrer, time: Date.now()
+        }));
+      } catch (_) {}
+    }
+    location.replace(destination.href);
+  })();
+  </script><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><noscript><meta http-equiv="refresh" content="0;url=../../archive.html"></noscript><title>이터널 리턴 패치노트</title></head><body><a href="../../archive.html">패치노트 열기</a></body></html>

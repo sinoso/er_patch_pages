@@ -1,5 +1,5 @@
 <!doctype html>
-<html lang="ko">
+<html lang="ko" class="capsule-scrollbar">
 <head>
   <!-- Google tag (gtag.js): published site only -->
   <script data-erpatch-analytics>
@@ -29,381 +29,306 @@
   })();
   </script>
   <meta charset="utf-8">
-  <meta name="viewport" content="width=device-width,initial-scale=1">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#0c111c">
   <title>이터널 리턴 12.3a 패치노트</title>
   <style>
+    :root {
+      color-scheme: dark;
+      --page: #0c111c; --card: #151e2d; --rule: #2c374b; --subtle-rule: #283346;
+      --text: #edf2fa; --secondary: #a5b3ca; --old: #97a6bc; --accent: #b4b5ff;
+      --buff: #65e7a4; --nerf: #ff858e; --mixed: #ffd479;
+    }
+    * { box-sizing: border-box; }
+    body { margin: 0; background: var(--page); color: var(--text); font: 16px/1.6 "Malgun Gothic", "Apple SD Gothic Neo", sans-serif; }
+    a { color: var(--accent); }
+    :focus-visible { outline: 2px solid var(--accent); outline-offset: 3px; }
+    .sr-only, .skip:not(:focus) { position: absolute; width: 1px; height: 1px; padding: 0; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
+    .skip:focus { position: fixed; z-index: 10; inset: 6px auto auto 6px; padding: 8px 14px; background: var(--card); }
+    .shell {
+      display: grid;
+      grid-template-areas: "versions main contents";
+      grid-template-columns: clamp(136px, 14vw, 190px) minmax(0, 1fr) clamp(112px, 10vw, 144px);
+      gap: clamp(16px, 1.8vw, 28px);
+      align-items: start;
+      max-width: 1400px;
+      margin: auto;
+      padding: 40px clamp(16px, 2vw, 24px);
+    }
+    main { grid-area: main; min-width: 0; }
+    .sidebar, .contents-nav { position: sticky; top: 28px; display: flex; flex-direction: column; min-width: 0; max-height: calc(100vh - 56px); }
+    .sidebar { grid-area: versions; }
+    .contents-nav { grid-area: contents; padding-inline-start: 8px; border-inline-start: 1px solid var(--rule); }
+    .sidebar nav { display: flex; flex-direction: column; min-height: 0; }
+    .nav-title { flex: none; }
+    .sidebar :focus-visible, .contents-nav :focus-visible { outline-offset: -2px; }
+    nav ul { list-style: none; margin: 0; padding: 0; }
+    nav a { text-decoration: none; }
+    .nav-title { margin: 0 0 10px; padding-inline: 12px; font-size: 16px; font-weight: 700; color: var(--secondary); }
+    .nav-title a { color: inherit; text-decoration: underline; text-underline-offset: 4px; text-decoration-color: #526079; }
+    .nav-title a:hover { color: var(--text); }
+    .versions, .contents { min-height: 0; overflow-y: auto; }
+    .versions { overscroll-behavior-y: contain; }
+    .versions > li:not(:last-child) { margin-block-end: 5px; }
+    .versions > li:has(> [aria-current="page"]) { position: sticky; inset-block: 0; z-index: 1; background: var(--page); }
+    .versions a, .contents a { display: block; border: 1px solid transparent; border-radius: 9px; padding: 9px 11px; color: var(--secondary); }
+    .versions a:hover, .contents a:hover, .mobile-nav li a:hover { background: #202d41; color: var(--text); }
+    .versions a[aria-current="page"] { background: #1b2638; color: var(--text); border-color: #465477; }
+    .versions strong, .versions small { display: block; }
+    .versions strong { font-size: 18px; }
+    .versions small { margin-top: 2px; font-size: 14px; color: var(--old); }
+    .contents a { padding-block: 5px; overflow-wrap: anywhere; }
+    .contents a[aria-current="location"] { color: var(--accent); background: #191f32; }
+    .mobile-nav { display: none; }
+    header .eyebrow { margin: 0; color: var(--accent); font-size: 14px; letter-spacing: .13em; }
+    h1 { margin: 5px 0 6px; font-size: clamp(32px, 4vw, 48px); letter-spacing: -.035em; line-height: 1.3; word-break: keep-all; }
+    h1 span { color: #a9aaff; }
+    header time, .overview .count { color: var(--secondary); }
+    .overview { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 8px 20px; margin: 18px 0; }
+    .overview .count { margin: 0; font-size: 14px; }
+    .legend { display: flex; flex-wrap: wrap; justify-content: flex-end; align-items: center; gap: 5px 8px; max-width: 100%; margin-left: auto; }
+    .badge { display: inline-block; flex: none; padding: 2px 9px; border: 1px solid currentColor; border-radius: 999px; white-space: nowrap; font-size: 14px; line-height: 1.45; }
+    .buff { color: var(--buff); } .nerf { color: var(--nerf); } .mixed { color: var(--mixed); }
+    .fix { color: #92c7ff; }
+    .head[data-status="fix"] { background: rgb(131 189 255 / 8%); }
+    .notice { margin: 4px 0 0; color: var(--secondary); }
+    .artwork { padding: 9px 16px; border-top: 1px solid var(--rule); }
+    .artwork summary { cursor: pointer; color: var(--secondary); }
+    .artwork figure { margin: 8px 0; }
+    .artwork img { display: block; max-width: 100%; height: auto; }
+    .artwork figcaption { margin-top: 5px; font-size: 14px; }
+    .release-card { border: 1px solid var(--rule); border-radius: 14px; background: var(--card); }
+    .release-card summary { display: flex; align-items: center; gap: 12px; padding: 14px 18px; cursor: pointer; }
+    .release-card summary::after { content: '펼치기'; margin-left: auto; color: var(--accent); font-size: 14px; white-space: nowrap; }
+    .release-card[open] summary::after { content: '접기'; }
+    .release-card summary strong, .release-card summary small { display: block; }
+    .release-card summary strong { font-size: 22px; }
+    .release-card summary small { color: var(--secondary); font-size: 14px; }
+    .release-copy { padding: 0 18px 12px; overflow-wrap: anywhere; }
+    .release-copy p, .release-copy ul { margin: 8px 0; }
+    .release-skill { margin-top: 16px; padding-top: 12px; border-top: 1px solid var(--rule); }
+    .release-skill h4 { display: flex; gap: 8px; align-items: center; margin: 0; font-size: 18px; }
+    .release-skill li[data-depth="1"] { margin-inline-start: 1em; }
+    section > h2 { margin: 28px 0 11px; font-size: 26px; line-height: 1.4; letter-spacing: -.025em; scroll-margin-top: 16px; }
+    section > h2 small { margin-left: .15em; font-size: 14px; color: var(--secondary); font-weight: 500; }
+    .cards { display: grid; grid-template-columns: minmax(0, 1fr); gap: 14px; }
+    .card { container: patch-card / inline-size; min-width: 0; background: var(--card); border: 1px solid var(--rule); border-radius: 14px; overflow: hidden; }
+    .head { display: flex; gap: 13px; align-items: center; padding: 14px 18px; border-bottom: 1px solid var(--rule); }
+    .head[data-status="buff"] { background: rgb(101 231 164 / 8%); }
+    .head[data-status="nerf"] { background: rgb(255 133 142 / 8%); }
+    .head[data-status="mixed"] { background: rgb(255 212 121 / 8%); }
+    .target-icon { width: 62px; height: 62px; flex: none; object-fit: contain; background: #0d1421; border: 1px solid #35415a; border-radius: 10px; }
+    .identity { min-width: 0; flex: 1; display: flex; flex-wrap: wrap; align-items: center; gap: 3px 10px; }
+    .identity h3 { flex: 1 0 auto; width: max-content; max-width: 100%; margin: 0; font-size: 22px; line-height: 1.4; word-break: keep-all; overflow-wrap: anywhere; }
+    .card-reason { margin: 0; padding: 11px 18px 13px; background: #111a28; color: #bcc9db; border-bottom: 1px solid var(--rule); }
+    .card-reason small { display: block; margin-bottom: 3px; color: var(--old); font-size: 14px; }
+    .reason-copy { display: block; max-inline-size: 44em; white-space: pre-wrap; line-height: 1.7; overflow-wrap: anywhere; }
+    .change-group { border-bottom: 1px solid var(--subtle-rule); }
+    .change-group:last-child { border-bottom: 0; }
+    .change-group h4 { display: flex; align-items: center; gap: 8px; margin: 0; padding: 10px 18px; border-bottom: 1px solid var(--subtle-rule); color: #dbe4f0; font-size: 18px; line-height: 1.55; }
+    .context-icon { width: 22px; height: 22px; flex: none; object-fit: contain; border-radius: 4px; background: #0d1421; }
+    .context-icon.weapon { padding: 2px; }
+    .effect-tag { display: inline-block; font-size: 14px; font-weight: 400; color: var(--secondary); }
+    .change { padding: 11px 18px; border-bottom: 1px solid var(--subtle-rule); }
+    .change:last-child { border-bottom: 0; }
+    .label { display: flex; flex-wrap: wrap; align-items: baseline; gap: 0 6px; margin: 0 0 3px; color: var(--secondary); line-height: 1.6; word-break: keep-all; overflow-wrap: anywhere; }
+    .linear-summary { display: inline-flex; max-width: 100%; min-width: 0; color: #d4deed; }
+    .delta-phrase { display: inline-block; max-width: 100%; }
+    .multiple { display: inline-flex; max-width: 100%; flex-wrap: wrap; gap: 0 8px; }
+    .new-tag { display: inline-block; padding: 0 5px; border: 1px solid #53637b; border-radius: 4px; background: #243146; color: #d5e0f0; font-size: 14px; }
+    .values { display: flex; flex-wrap: wrap; align-items: baseline; gap: 0 10px; min-width: 0; font-size: 18px; line-height: 1.6; font-variant-numeric: tabular-nums; }
+    .value-side { min-width: 0; max-width: 100%; }
+    .before, .after { display: flex; flex-wrap: wrap; align-items: baseline; }
+    .before { color: var(--old); font-weight: 400; }
+    .after { color: var(--text); font-weight: 750; }
+    .arrow { color: var(--old); font-size: 16px; }
+    [data-layout="stacked"] .values { display: grid; grid-template-columns: minmax(0, 1fr); gap: 2px; }
+    [data-layout="stacked"] .arrow { display: none; }
+    .formula-term { display: inline-grid; grid-template-columns: minmax(0, 1fr); max-width: 100%; word-break: keep-all; overflow-wrap: anywhere; }
+    .term-text, .formula-term[data-pair]::after { grid-area: 1 / 1; }
+    /* Give the corresponding terms equal intrinsic width so both lines wrap together. */
+    .formula-term[data-pair]::after { content: attr(data-pair); visibility: hidden; user-select: none; pointer-events: none; }
+    .before .formula-term::after { font-weight: 750; }
+    .after .formula-term::after { font-weight: 400; }
+    .row-note, .group-note { margin: 0; color: var(--secondary); font-size: 14px; }
+    .row-note { margin-top: 3px; grid-column: 1 / -1; }
+    .group-note { padding: 6px 18px 9px; background: #111a28; border-bottom: 1px solid var(--subtle-rule); }
+    .group-note:last-child { border-bottom: 0; }
+    footer { display: flex; flex-wrap: wrap; gap: 5px 18px; align-items: baseline; margin-top: 34px; padding-top: 16px; border-top: 1px solid var(--rule); color: var(--secondary); font-size: 14px; }
+    footer p { flex-basis: 100%; margin: 0; }
+    footer a { text-underline-offset: 3px; }
+    @container patch-card (min-width: 640px) {
+      .change-group .change[data-layout="inline"] { display: grid; grid-template-columns: min(52%, 26rem) minmax(0, 1fr); column-gap: 18px; align-items: baseline; }
+      .change-group [data-layout="inline"] .label { margin: 0; }
+    }
+    @container patch-card (min-width: 720px) { .reason-copy { word-break: keep-all; } }
+    @container patch-card (max-width: 530px) { .multiple { flex-basis: 100%; flex-direction: column; align-items: flex-start; margin: 3px 0; } }
+    @media (min-width: 993px) and (max-height: 540px) {
+      .shell { padding-block: 12px; }
+      .sidebar, .contents-nav { top: 12px; max-height: calc(100vh - 24px); }
+    }
+    @media (max-width: 992px) {
+      .shell { display: block; padding: 0 15px 24px; }
+      .sidebar, .contents-nav { display: none; }
+      .mobile-nav { display: flex; position: sticky; z-index: 3; top: 0; justify-content: space-between; align-items: center; margin: 0 0 12px; padding: 4px 0; border-bottom: 1px solid #31405a; background: var(--page); }
+.mobile-nav details { position: relative; }
+.mobile-nav summary { display: flex; align-items: center; gap: 9px; min-height: 44px; padding: 4px 9px; border-radius: 5px; color: #dbe4f0; font-weight: 650; cursor: pointer; list-style: none; }
+.mobile-nav summary::-webkit-details-marker { display: none; }
+.mobile-nav summary::after { content: ""; width: 6px; height: 6px; border: solid var(--secondary); border-width: 0 1.5px 1.5px 0; transform: rotate(45deg); }
+.mobile-nav [open] summary::after { transform: rotate(225deg); }
+.mobile-nav ul { position: absolute; top: 100%; left: 0; min-width: 148px; max-height: calc(100dvh - 60px); overflow-y: auto; list-style: none; margin: 0; padding: 4px; border: 1px solid #435570; border-radius: 9px; background: #192436; box-shadow: 0 8px 20px #0007; }
+.mobile-nav details:last-child:not(:first-child) ul { left: auto; right: 0; }
+.mobile-nav li a { display: flex; align-items: center; padding: 6px 10px; min-height: 44px; border-radius: 5px; color: var(--text); text-decoration: none; }
+.mobile-nav li a[aria-current] { background: #28364d; }
+.mobile-nav .archive-link { margin-top: 4px; padding-top: 4px; border-top: 1px solid #435570; }
+.mobile-nav :focus-visible { outline-offset: -2px; }
+      section > h2 { margin: 21px 0 8px; scroll-margin-top: 64px; }
+      .overview { margin: 12px 0; gap: 5px 14px; }
+    }
+    @media (max-width: 530px) {
+      .head { padding: 11px 14px; gap: 9px; }
+      .target-icon { width: 48px; height: 48px; }
+      .identity h3 { font-size: 20px; }
+      .change, .change-group h4, .group-note, .card-reason { padding-inline: 14px; }
+      .legend { gap: 5px; }
+      .legend .badge { padding-inline: 7px; }
+      h1 { font-size: clamp(28px, 7.5vw, 34px); }
+    }
+    @media print {
+      :root { color-scheme: light; --text: #172030; --page: #fff; --card: #fff; --old: #485468; --secondary: #485468; --accent: #3f4578; --buff: #09653e; --nerf: #a32334; --mixed: #735000; }
+      .sidebar, .contents-nav, .mobile-nav, .skip { display: none; }
+      .shell { display: block; max-width: none; padding: 0; }
+      .card { break-inside: avoid; }
+      .card-reason, .group-note, .new-tag { background: white; color: var(--text); }
+      .linear-summary, .change-group h4 { color: var(--text); }
+    }
+@media screen and (forced-colors: none) {
+  .capsule-scrollbar {
+    --scrollbar-track: #111a29;
+    --scrollbar-thumb: #8193b3;
+    scrollbar-color: var(--scrollbar-thumb) var(--scrollbar-track);
+  }
 
-:root{color-scheme:dark;--buff:#65e7a4;--nerf:#ff858e;--fix:#83bdff;--mixed:#ffd479}*{box-sizing:border-box}body{margin:0;background:#0c111c;color:#edf2fa;font:16px/1.6 'Malgun Gothic',sans-serif}main{max-width:1150px;margin:auto;padding:40px 22px}header p,footer,.label{color:#a5b3ca}h1{font-size:clamp(30px,5vw,46px);margin:6px 0}h1 span{color:#a9aaff}.eyebrow{letter-spacing:2px;color:#a9aaff;font-size:14px}nav{position:sticky;top:0;background:#0c111cf5;padding:15px 0;z-index:2;border-bottom:1px solid #2c3649}.controls{display:flex;gap:10px;flex-wrap:wrap}input,select,button{font:inherit;color:inherit;background:#1b2638;border:1px solid #37445c;border-radius:9px;padding:9px 12px}input{flex:1;min-width:180px}button{cursor:pointer}button.active{background:#434985;border-color:#999af2}.legend{display:flex;gap:18px;flex-wrap:wrap;font-size:14px;margin-top:12px}.buff{color:var(--buff)}.nerf{color:var(--nerf)}.fix{color:var(--fix)}.mixed{color:var(--mixed)}.grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:14px}h2{margin:30px 0 12px}.card{background:#151e2d;border:1px solid #2c374b;border-radius:14px;overflow:hidden}.head{display:flex;justify-content:space-between;align-items:center;padding:15px 18px;border-bottom:1px solid #2c374b}h3{font-size:19px;margin:0}.badge{font-size:14px;border:1px solid currentColor;border-radius:30px;padding:2px 8px}.change{padding:11px 18px;border-bottom:1px solid #253044}.change:last-child{border:0}.label{font-size:14px;margin-bottom:4px}.values{display:flex;gap:12px;align-items:center;flex-wrap:wrap;overflow-wrap:anywhere;font-variant-numeric:tabular-nums}.before{color:#8e9cb2}.arrow{color:#6d7c95}.after{font-size:18px;font-weight:800}#count{font-size:14px;color:#a5b3ca;margin:16px 0}footer{font-size:14px;margin-top:35px;border-top:1px solid #2c374b;padding-top:20px}a{color:#b9bcff}@media(max-width:720px){.grid{grid-template-columns:1fr}main{padding:25px 15px}.after{font-size:16px}}@media print{body{background:white;color:#111}nav{display:none}.card{background:white;break-inside:avoid}.buff{color:#087443}.nerf{color:#bd2234}.fix{color:#1556a0}.mixed{color:#916000}}
-.identity{display:flex;align-items:center;gap:13px;min-width:0}.target-icon{width:62px;height:62px;object-fit:contain;background:#0d1421;border:1px solid #35415a;border-radius:10px;flex-shrink:0}.identity h3{overflow-wrap:anywhere}.card[data-category="실험체"] .target-icon{object-fit:contain;object-position:center}.head{gap:12px}.badge{flex-shrink:0}@media(max-width:420px){.target-icon{width:48px;height:48px}.identity h3{font-size:17px}}
-    :root{--font-small:14px;--font-body:16px;--font-value:18px;--font-heading:18px;--font-target:22px;--font-section:26px}
-    body{font-size:var(--font-body)}
-    small,.eyebrow,.legend,.badge,#count,footer{font-size:var(--font-small)}
-    h1{font-size:clamp(32px,5vw,48px)}
-    h2{font-size:var(--font-section)}
-    .badge{line-height:1.4;padding:3px 10px}
-    footer{line-height:1.7}
-    .values .before,.values .after{font-size:var(--font-value)}
-    .page-shell{display:grid;grid-template-columns:190px minmax(0,1fr);gap:36px;max-width:1400px;margin:0 auto;padding:40px 24px}
-    .page-shell main{min-width:0;width:100%;max-width:none;margin:0;padding:0}
-    .patch-sidebar{position:sticky;top:32px;align-self:start;max-height:calc(100vh - 64px);overflow-y:auto;padding:0;border:0;background:none;z-index:auto}
-    .patch-sidebar h2{margin:0 0 16px;padding:0 12px;font-size:var(--font-body);font-weight:600;color:#a5b3ca}
-    .patch-picker{display:none}
-    .patch-list{display:grid;gap:8px;list-style:none;margin:0;padding:0}
-    .patch-list a{display:block;padding:12px;border:1px solid transparent;border-radius:10px;color:#a5b3ca;text-decoration:none;line-height:1.5}
-    .patch-list a:hover{background:#151e2d;color:#edf2fa}
-    .patch-list a[aria-current="page"]{background:#1b2638;border-color:#465477;color:#edf2fa}
-    .patch-list strong{display:block;font-size:var(--font-heading);font-weight:600}
-    .patch-list small{display:block;margin-top:4px;font-size:var(--font-small);color:#8e9cb2}
-    .patch-overview{display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:10px 24px;margin:16px 0}
-    .patch-overview #count{margin:0;flex:0 1 auto;max-width:100%;overflow-wrap:anywhere}
-    .patch-overview .legend{align-items:center;justify-content:flex-end;gap:8px;margin:0 0 0 auto;flex:0 0 auto;max-width:100%}
-    .legend .badge{white-space:nowrap}
-    .grid{grid-template-columns:minmax(0,1fr);align-items:start}
-    .card-reason{margin:0;padding:12px 18px;color:#b1bfd5;font-size:var(--font-body);line-height:1.7;border-bottom:1px solid #2c374b;background:#111a28}
-    .card-reason small{display:block;margin-bottom:6px;color:#8393ad;font-size:var(--font-small)}
-    .label{display:flex;align-items:flex-start;gap:8px;font-size:var(--font-body);line-height:1.7}
-    .context-icon{width:22px;height:22px;object-fit:contain;flex-shrink:0;border-radius:4px;background:#0d1421}
-    .context-icon.weapon{padding:2px}
-    .effect-tag{font-size:var(--font-small);color:#a5b3ca;font-weight:400;white-space:nowrap}
-    .change-group{border-bottom:1px solid #253044}
-    .change-group:last-child{border-bottom:0}
-    .change-group-title{display:flex;align-items:center;gap:8px;margin:0;padding:11px 18px;border-bottom:1px solid #253044;color:#d4deed;font-size:var(--font-heading);font-weight:600;line-height:1.7}
-    .linear-summary{margin-left:8px;font-size:var(--font-body);color:#d4deed}
-    .linear-summary strong{font-weight:700}
-    .values.multivalue{display:grid;grid-template-columns:minmax(0,1fr);gap:4px}
-    .values.multivalue .arrow{display:none}
-    .values .before,.values .after{min-width:0;overflow-wrap:anywhere}
-    .new-tag{display:inline-block;margin-left:5px;padding:0 4px;border:1px solid var(--buff);border-radius:4px;color:var(--buff);font-size:var(--font-small)}
-    .group-note{padding:8px 18px;margin:0;background:#101827;color:#a5b3ca;font-size:var(--font-small);border-bottom:1px solid #253044}
-    .head .identity{flex:1}.head h3{font-size:var(--font-target)}
-    .head[data-status="buff"]{background:rgba(101,231,164,.08)}
-    .head[data-status="nerf"]{background:rgba(255,133,142,.08)}
-    .head[data-status="mixed"]{background:rgba(255,212,121,.08)}
-    input:focus-visible,select:focus-visible,button:focus-visible,a:focus-visible{outline:2px solid #aaaaff;outline-offset:3px}
-    @media(max-width:800px){
-      .page-shell{grid-template-columns:minmax(0,1fr);gap:24px;padding:24px 15px}
-      .patch-sidebar{position:static;max-height:none;overflow:visible;padding:0;border:0}
-      .patch-sidebar h2{display:none}
-      .patch-picker{display:flex;align-items:center;justify-content:space-between;gap:12px;width:100%;min-height:48px;padding:12px;border:1px solid #465477;border-radius:10px;background:#1b2638;color:#edf2fa;font:inherit;text-align:left;cursor:pointer;line-height:1.5}
-      .patch-picker strong{margin-left:6px;font-weight:600}
-      .patch-picker-action{flex-shrink:0;font-size:var(--font-small);color:#b1bfd5}
-      .patch-list{display:none;grid-template-columns:repeat(auto-fit,minmax(120px,1fr));gap:8px;margin-top:10px;max-height:min(320px,50vh);max-height:min(320px,50svh);overflow-y:auto;overscroll-behavior:contain;scrollbar-gutter:stable}
-      .patch-sidebar[data-open="true"] .patch-list{display:grid}
-      .patch-list a{padding:8px 12px;min-height:48px}
-      .patch-list strong{font-size:var(--font-body)}
-      .patch-list small{margin-top:2px}
+  @supports selector(::-webkit-scrollbar) {
+    /* Use the pseudo-elements for the exact shape in browsers that support both APIs. */
+    .capsule-scrollbar { scrollbar-color: auto; }
+    .capsule-scrollbar::-webkit-scrollbar { width: 16px; height: 16px; }
+    .capsule-scrollbar::-webkit-scrollbar-track { background-color: var(--scrollbar-track); }
+    .capsule-scrollbar::-webkit-scrollbar-thumb {
+      min-height: 36px;
+      min-width: 36px;
+      border: 4px solid transparent;
+      border-radius: 99px;
+      background-color: var(--scrollbar-thumb);
+      background-clip: padding-box;
     }
-    @media(max-width:420px){.head,.change,.change-group-title{padding-left:14px;padding-right:14px}.head h3{font-size:20px}.card-reason{padding:10px 14px}}
-    @media print{.page-shell{display:block;max-width:none;padding:0}.patch-sidebar{display:none}.card-reason,.group-note,.change-group-title{background:white;color:#333}.values .after{color:#111}.context-icon,.head[data-status]{background:white}}
-  
-    .page-shell{max-width:1600px}
-    .patch-content-layout{display:grid;grid-template-columns:minmax(0,1fr) 156px;gap:28px;min-width:0;align-items:start}
-    .category-toc-surface{position:sticky;top:32px;align-self:start;min-width:0}
-    .category-toc{max-height:calc(100vh - 64px);overflow-y:auto;margin:0;padding:0 0 0 16px;border:0;border-left:1px solid #2c374b;background:none;z-index:auto}
-    .category-toc-heading{display:flex;align-items:center;justify-content:space-between;gap:12px;margin-bottom:12px}
-    .category-toc h2{margin:0;padding:0 12px;font-size:14px;font-weight:600;line-height:1.5;color:#a5b3ca}
-    .category-toc ul{display:grid;gap:4px;list-style:none;margin:0;padding:0}
-    .category-toc a{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:10px 12px;border:1px solid transparent;border-radius:8px;color:#a5b3ca;font-size:14px;line-height:1.5;text-decoration:none;white-space:nowrap}
-    .category-toc a:hover{background:#151e2d;color:#edf2fa}
-    .category-toc a[aria-current="location"]{background:#1b2638;border-color:#465477;color:#edf2fa}
-    .category-toc small{color:#8e9cb2;font-size:14px;font-variant-numeric:tabular-nums}
-    .category-toc-fab,.category-toc-footer{display:none}
-    .patch-content-layout #content>section{scroll-margin-top:24px}
-    @media(max-width:1200px){
-      .patch-content-layout{display:block}
-      .patch-content-layout main{padding-bottom:calc(84px + env(safe-area-inset-bottom,0px))}
-      .category-toc-surface{--toc-open-width:min(272px,calc(100vw - 32px));position:fixed;top:auto;right:max(16px,env(safe-area-inset-right,0px));bottom:calc(16px + env(safe-area-inset-bottom,0px));width:72px;height:52px;overflow:hidden;border:1px solid #465477;border-radius:26px;background:#1b2638;color:#edf2fa;box-shadow:0 6px 24px #0006;z-index:60;transition:width 260ms cubic-bezier(.2,.8,.2,1),height 260ms cubic-bezier(.2,.8,.2,1),border-radius 260ms ease,background-color 180ms ease,border-color 180ms ease,box-shadow 260ms ease}
-      .category-toc-surface.is-open{width:var(--toc-open-width);height:var(--toc-panel-height);border-radius:16px;border-color:#35415a;background:#151e2d;box-shadow:0 12px 36px #0007}
-      .category-toc{display:flex;flex-direction:column;position:absolute;top:0;right:0;width:var(--toc-open-width);height:100%;max-height:calc(100vh - 32px - env(safe-area-inset-bottom,0px));max-height:calc(100dvh - 32px - env(safe-area-inset-bottom,0px));overflow:hidden;padding:0;border:0;background:transparent;opacity:0;visibility:hidden;pointer-events:none;transform:translateY(8px);transition:opacity 90ms ease,transform 180ms ease,visibility 0s linear 90ms}
-      .category-toc-surface.is-open .category-toc{opacity:1;visibility:visible;pointer-events:auto;transform:none;transition:opacity 140ms ease 100ms,transform 220ms ease,visibility 0s}
-      .category-toc-heading{flex:0 0 auto;margin:0;padding:16px;border-bottom:1px solid #2c374b;background:#151e2d}
-      .category-toc h2{padding:0}
-      .category-toc ul{flex:0 1 auto;min-height:0;overflow-y:auto;overscroll-behavior:contain;padding:8px 16px}
-      .category-toc a{min-height:44px}
-      .category-toc-footer{display:flex;flex:0 0 auto;justify-content:flex-end;border-top:1px solid #2c374b;background:#151e2d}
-      .category-toc-fab{display:flex;position:absolute;inset:0;width:100%;height:100%;align-items:center;justify-content:center;padding:0;border:0;border-radius:inherit;background:transparent;color:inherit;font-family:inherit;font-size:14px;font-weight:700;line-height:1.4;cursor:pointer;opacity:1;transition:opacity 90ms ease 170ms}
-      .category-toc-surface:not(.is-open):hover{background:#1b2638;border-color:#65769e}
-      .category-toc-surface.is-open .category-toc-fab{opacity:0;pointer-events:none;transition:opacity 70ms ease}
-      .category-toc-close{display:flex;align-items:center;justify-content:center;width:72px;height:52px;padding:0;border:0;border-radius:0;background:#1b2638;color:#edf2fa;font-family:inherit;font-size:14px;line-height:1.4;cursor:pointer}
-      .category-toc-close:hover{background:#26354c}
-    }
-    @media(prefers-reduced-motion:reduce){.category-toc-surface{transition-duration:160ms}.category-toc,.category-toc-fab{transition-duration:80ms;transition-delay:0s;transform:none}}
-    @media print{.page-shell{max-width:none}.patch-content-layout{display:block}.category-toc-surface{display:none!important}.patch-content-layout main{padding-bottom:0}}
+    .capsule-scrollbar::-webkit-scrollbar-thumb:hover { background-color: #a6b4d1; }
+    .capsule-scrollbar::-webkit-scrollbar-thumb:active { background-color: #b5b8f3; }
+  }
+}
   </style>
 </head>
 <body>
-<div class="page-shell">
-  <nav class="patch-sidebar" aria-label="패치노트 목록"><h2>패치노트</h2><button class="patch-picker" type="button" aria-expanded="false" aria-controls="patch-list" aria-label="패치노트 선택 · 현재 12.3a"><span>패치노트 <strong>12.3a</strong></span><span class="patch-picker-action">다른 패치 보기</span></button><ul class="patch-list" id="patch-list"><li><a href="../13.2/index.html"><strong>13.2</strong><small>2026.11.26</small></a></li><li><a href="../13.1/index.html"><strong>13.1</strong><small>2026.11.19</small></a></li><li><a href="../13.0b/index.html"><strong>13.0b</strong><small>2026.11.13</small></a></li><li><a href="../13.0a/index.html"><strong>13.0a</strong><small>2026.11.12</small></a></li><li><a href="../13.0/index.html"><strong>13.0</strong><small>2026.11.12</small></a></li><li><a href="../12.7/index.html"><strong>12.7</strong><small>2026.10.29</small></a></li><li><a href="../12.6/index.html"><strong>12.6</strong><small>2026.10.15</small></a></li><li><a href="../12.5b/patch-12.5b.html"><strong>12.5b</strong><small>2026.10.06</small></a></li><li><a href="../12.5a/patch-12.5a.html"><strong>12.5a</strong><small>2026.10.02</small></a></li><li><a href="../12.5/patch-12.5.html"><strong>12.5</strong><small>2026.10.01</small></a></li><li><a href="../12.4a/patch-12.4a.html"><strong>12.4a</strong><small>2026.09.18</small></a></li><li><a href="../12.4/patch-12.4.html"><strong>12.4</strong><small>2026.09.17</small></a></li><li><a href="../12.3a/patch-12.3a.html" aria-current="page"><strong>12.3a</strong><small>2026.09.07</small></a></li><li><a href="../12.3/patch-12.3.html"><strong>12.3</strong><small>2026.09.03</small></a></li><li><a href="../12.2c/patch-12.2c.html"><strong>12.2c</strong><small>2026.08.27</small></a></li><li><a href="../12.2b/patch-12.2b.html"><strong>12.2b</strong><small>2026.08.25</small></a></li><li><a href="../12.2a/patch-12.2a.html"><strong>12.2a</strong><small>2026.08.21</small></a></li><li><a href="../12.2/patch-12.2.html"><strong>12.2</strong><small>2026.08.20</small></a></li><li><a href="../12.1b/patch-12.1b.html"><strong>12.1b</strong><small>2026.08.14</small></a></li><li><a href="../12.1a/patch-12.1a.html"><strong>12.1a</strong><small>2026.08.13</small></a></li><li><a href="../12.1/patch-12.1.html"><strong>12.1</strong><small>2026.08.13</small></a></li><li><a href="../12.0b/patch-12.0b.html"><strong>12.0b</strong><small>2026.08.10</small></a></li><li><a href="../12.0a/patch-12.0a.html"><strong>12.0a</strong><small>2026.08.07</small></a></li><li><a href="../12.0/patch-12.0.html"><strong>12.0</strong><small>2026.08.06</small></a></li></ul></nav>
-<div class="patch-content-layout">
-<main>
-  <header><div class="eyebrow">ETERNAL RETURN · PATCH NOTES</div><h1>12.3a <span>핫픽스</span></h1><p>2026.09.07 · 17:30 적용 예정 (KST)</p><p>밸런스 수치 변경 없이 버그 수정만 안내된 핫픽스입니다.</p><p>빌드에 따라 적용 시각은 최대 30분 차이가 있을 수 있습니다.</p><p>클라이언트 업데이트가 필요합니다.</p></header>
-  <div class="patch-overview">
-    <div id="count" role="status" aria-live="polite"></div>
-    <div class="legend"><span class="badge buff">▲ 버프</span><span class="badge nerf">▼ 너프</span><span class="badge mixed">↕ 조정</span><span class="badge">동일한 수치는 기본색</span></div>
+  <a class="skip" href="#main">패치 내용으로 건너뛰기</a>
+  <div class="shell">
+    <aside class="sidebar">
+      <nav aria-label="패치노트 목록">
+        <p class="nav-title"><a href="../archive.html">전체 패치 내역</a></p>
+        <ul class="versions capsule-scrollbar"><li><a href="../13.2/index.html" data-version="13.2"><strong>13.2</strong><small>2026.11.26</small></a></li><li><a href="../13.1/index.html" data-version="13.1"><strong>13.1</strong><small>2026.11.19</small></a></li><li><a href="../13.0b/index.html" data-version="13.0b"><strong>13.0b</strong><small>2026.11.13</small></a></li><li><a href="../13.0a/index.html" data-version="13.0a"><strong>13.0a</strong><small>2026.11.12</small></a></li><li><a href="../13.0/index.html" data-version="13.0"><strong>13.0</strong><small>2026.11.12</small></a></li><li><a href="../12.7/index.html" data-version="12.7"><strong>12.7</strong><small>2026.10.29</small></a></li><li><a href="../12.6/index.html" data-version="12.6"><strong>12.6</strong><small>2026.10.15</small></a></li><li><a href="../12.5b/index.html" data-version="12.5b"><strong>12.5b</strong><small>2026.10.06</small></a></li><li><a href="../12.5a/index.html" data-version="12.5a"><strong>12.5a</strong><small>2026.10.02</small></a></li><li><a href="../12.5/index.html" data-version="12.5"><strong>12.5</strong><small>2026.10.01</small></a></li><li><a href="../12.4a/index.html" data-version="12.4a"><strong>12.4a</strong><small>2026.09.18</small></a></li><li><a href="../12.4/index.html" data-version="12.4"><strong>12.4</strong><small>2026.09.17</small></a></li><li><a href="index.html" data-version="12.3a" aria-current="page"><strong>12.3a</strong><small>2026.09.07</small></a></li><li><a href="../12.3/index.html" data-version="12.3"><strong>12.3</strong><small>2026.09.03</small></a></li><li><a href="../12.2c/index.html" data-version="12.2c"><strong>12.2c</strong><small>2026.08.27</small></a></li><li><a href="../12.2b/index.html" data-version="12.2b"><strong>12.2b</strong><small>2026.08.25</small></a></li><li><a href="../12.2a/index.html" data-version="12.2a"><strong>12.2a</strong><small>2026.08.21</small></a></li><li><a href="../12.2/index.html" data-version="12.2"><strong>12.2</strong><small>2026.08.20</small></a></li><li><a href="../12.1b/index.html" data-version="12.1b"><strong>12.1b</strong><small>2026.08.14</small></a></li><li><a href="../12.1a/index.html" data-version="12.1a"><strong>12.1a</strong><small>2026.08.13</small></a></li><li><a href="../12.1/index.html" data-version="12.1"><strong>12.1</strong><small>2026.08.13</small></a></li><li><a href="../12.0b/index.html" data-version="12.0b"><strong>12.0b</strong><small>2026.08.10</small></a></li><li><a href="../12.0a/index.html" data-version="12.0a"><strong>12.0a</strong><small>2026.08.07</small></a></li><li><a href="../12.0/index.html" data-version="12.0"><strong>12.0</strong><small>2026.08.06</small></a></li></ul>
+      </nav>
+    </aside>
+    <nav class="contents-nav" aria-label="12.3a 목차">
+      <p class="nav-title">목차</p>
+      <ul class="contents capsule-scrollbar"><li><a href="#bug-fixes">버그 수정</a></li></ul>
+    </nav>
+    <nav class="mobile-nav" aria-label="패치 탐색">
+      <details name="navigation"><summary>패치 12.3a</summary><ul class="capsule-scrollbar"><li><a href="../13.2/index.html" data-version="13.2">13.2</a></li><li><a href="../13.1/index.html" data-version="13.1">13.1</a></li><li><a href="../13.0b/index.html" data-version="13.0b">13.0b 핫픽스</a></li><li><a href="../13.0a/index.html" data-version="13.0a">13.0a 핫픽스</a></li><li><a href="../13.0/index.html" data-version="13.0">13.0</a></li><li><a href="../12.7/index.html" data-version="12.7">12.7</a></li><li><a href="../12.6/index.html" data-version="12.6">12.6</a></li><li><a href="../12.5b/index.html" data-version="12.5b">12.5b 핫픽스</a></li><li><a href="../12.5a/index.html" data-version="12.5a">12.5a 핫픽스</a></li><li><a href="../12.5/index.html" data-version="12.5">12.5</a></li><li><a href="../12.4a/index.html" data-version="12.4a">12.4a 핫픽스</a></li><li><a href="../12.4/index.html" data-version="12.4">12.4</a></li><li><a href="index.html" data-version="12.3a" aria-current="page">12.3a 핫픽스</a></li><li><a href="../12.3/index.html" data-version="12.3">12.3</a></li><li><a href="../12.2c/index.html" data-version="12.2c">12.2c 핫픽스</a></li><li><a href="../12.2b/index.html" data-version="12.2b">12.2b 핫픽스</a></li><li><a href="../12.2a/index.html" data-version="12.2a">12.2a 핫픽스</a></li><li><a href="../12.2/index.html" data-version="12.2">12.2</a></li><li><a href="../12.1b/index.html" data-version="12.1b">12.1b 핫픽스</a></li><li><a href="../12.1a/index.html" data-version="12.1a">12.1a 핫픽스</a></li><li><a href="../12.1/index.html" data-version="12.1">12.1</a></li><li><a href="../12.0b/index.html" data-version="12.0b">12.0b 핫픽스</a></li><li><a href="../12.0a/index.html" data-version="12.0a">12.0a 핫픽스</a></li><li><a href="../12.0/index.html" data-version="12.0">12.0</a></li><li class="archive-link"><a href="../archive.html">전체 패치 내역</a></li></ul></details>
+      <details name="navigation"><summary>목차</summary><ul class="capsule-scrollbar"><li><a href="#bug-fixes">버그 수정</a></li></ul></details>
+    </nav>
+    <main id="main" tabindex="-1">
+      <header>
+        <p class="eyebrow" lang="en">ETERNAL RETURN · PATCH NOTES</p>
+        <h1>12.3a <span>핫픽스</span></h1>
+        <time datetime="2026-09-07">2026.09.07</time> · 17:30 적용 예정 (KST)
+        <p class="notice">밸런스 수치 변경 없이 버그 수정만 안내된 핫픽스입니다.</p><p class="notice">빌드에 따라 적용 시각은 최대 30분 차이가 있을 수 있습니다.</p><p class="notice">클라이언트 업데이트가 필요합니다.</p>
+      </header>
+      <div class="overview">
+        <p class="count">1개 대상 · 4개 안내</p>
+        <div class="legend" role="group" aria-label="변경 수치 범례"><span class="badge buff">▲ 버프</span><span class="badge nerf">▼ 너프</span><span class="badge mixed">↕ 조정</span><span class="badge">동일한 수치는 기본색</span></div>
+      </div>
+      <div id="content"><section id="category-bug-fixes" aria-labelledby="bug-fixes"><h2 id="bug-fixes" tabindex="-1">버그 수정 <small>1</small></h2><div class="cards"><article class="card" data-target="버그 수정" aria-labelledby="target-note-1"><div class="head" data-status="same"><div class="identity"><h3 id="target-note-1">버그 수정</h3><span class="badge same">수정</span></div></div><p class="group-note">특정 상황에서 제작소의 박스 개봉 이후 확인 및 재개봉 버튼이 출력되지 않는 문제 수정</p><p class="group-note">제작소의 박스 개봉으로 획득한 아이템이 재실행해야 획득한 것처럼 표시되는 문제 수정</p><p class="group-note">설문 조사 우편의 외부 링크를 이동한 이후에도 알림이 사라지지 않는 문제 수정</p><p class="group-note">이벤트 에피소드 보상으로 획득 가능한 여름의 끝자락 로비 스크린이 보관함에 출력되지 않는 문제 수정</p></article></div></section></div>
+      <footer>
+        <p>이터널 리턴 비공식 패치노트 · 12.3a</p>
+        <a href="https://playeternalreturn.com/posts/news/3827?hl=ko-KR" target="_blank" rel="noopener">공식 12.3a 패치노트</a>
+        <a href="https://drive.google.com/drive/folders/1bgW32L09YPpRgQKtH4C_TAd3Kr0N9Y90" target="_blank" rel="noopener">이미지 · 이터널 리턴 팬키트</a>
+        <span lang="en">© Nimble Neuron.</span>
+      <p>사이트 이용 경험을 개선하기 위해 Google Analytics로 방문 및 이용 통계를 수집합니다.</p></footer>
+    </main>
   </div>
-  <div id="content"></div>
-  <noscript><p>패치 내용을 보려면 JavaScript를 활성화해 주세요.</p></noscript>
-  <footer>비공식 패치노트입니다.<br>내용: <a href="https://playeternalreturn.com/posts/news/3827?hl=ko-KR" target="_blank" rel="noopener">공식 12.3a 패치노트</a><br>이미지: <a href="https://drive.google.com/drive/folders/1bgW32L09YPpRgQKtH4C_TAd3Kr0N9Y90" target="_blank" rel="noopener">이터널 리턴 팬키트</a> · © Nimble Neuron.<br>사이트 이용 경험을 개선하기 위해 Google Analytics로 방문 및 이용 통계를 수집합니다.</footer>
-</main>
-<div class="category-toc-surface">
-<nav id="category-toc" class="category-toc" aria-labelledby="category-toc-title">
-  <div class="category-toc-heading"><h2 id="category-toc-title">빠른 이동</h2></div>
-  <ul><li><a href="#category-bug-fixes"><span>버그 수정</span><small>1</small></a></li></ul>
-  <div class="category-toc-footer"><button type="button" class="category-toc-close" aria-label="목차 닫기">닫기</button></div>
-</nav>
-<button type="button" class="category-toc-fab" aria-label="목차 열기" aria-controls="category-toc" aria-expanded="false">목차</button>
-</div>
-</div>
-</div>
-<script>
-const patch={"version":"12.3a","date":"2026.09.07 · 17:30 적용 예정 (KST)","source":"https://playeternalreturn.com/posts/news/3827?hl=ko-KR","targets":[{"category":"버그 수정","subcategory":"","name":"버그 수정","groups":[{"title":"안내","changes":[],"notes":["특정 상황에서 제작소의 박스 개봉 이후 확인 및 재개봉 버튼이 출력되지 않는 문제 수정","제작소의 박스 개봉으로 획득한 아이템이 재실행해야 획득한 것처럼 표시되는 문제 수정","설문 조사 우편의 외부 링크를 이동한 이후에도 알림이 사라지지 않는 문제 수정","이벤트 에피소드 보상으로 획득 가능한 여름의 끝자락 로비 스크린이 보관함에 출력되지 않는 문제 수정"]}],"textOnly":true,"badge":"수정"}],"notices":["밸런스 수치 변경 없이 버그 수정만 안내된 핫픽스입니다.","빌드에 따라 적용 시각은 최대 30분 차이가 있을 수 있습니다.","클라이언트 업데이트가 필요합니다."],"scope":["버그 수정"]};
-const images={};
-const categories=['특성','전술 스킬','무기 스킬','실험체','아이템','재료','무기','방어구','강화','음식','시스템','럼블 아웃','버그 수정'];
-const labels={buff:'▲ 버프',nerf:'▼ 너프',mixed:'↕ 조정',same:'변경 없음'};
-const $=id=>document.getElementById(id);
-const esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
-function numericTokens(s){return String(s).match(/\d+(?:\.\d+)?/g)||[];}
-function tokenChanges(change){if(change.comparisonLevels)return change.comparisonLevels.flatMap(tokenChanges);const before=numericTokens(change.before),after=numericTokens(change.after);const repeated=before.length===1&&after.length>1&&/^\d+(?:\.\d+)?(?:%|초|m)?$/.test(change.before)&&/^\d+(?:\.\d+)?(?:\/\d+(?:\.\d+)?)+(?:%|초|m)?$/.test(change.after);return after.map((n,i)=>{const old=before[repeated?0:i];if(!change.new&&Number(n)===Number(old))return 'same';const increase=Number(n)>Number(old);return change.new||increase===(change.direction!=='lower')?'buff':'nerf';});}
-function combinedStatus(statuses){const s=new Set(statuses.filter(x=>x!=='same'));return s.size>1?'mixed':[...s][0]||'same';}
-function changeStatus(c){return combinedStatus(tokenChanges(c));}
-function groupStatus(g){return combinedStatus(g.changes.flatMap(tokenChanges));}
-function targetStatus(t){return t.statusOverride||(combinedStatus(t.groups.flatMap(g=>g.changes.flatMap(tokenChanges)))==='same'?(t.status||'same'):combinedStatus(t.groups.flatMap(g=>g.changes.flatMap(tokenChanges))));}
-function highlightChanges(change){if(change.comparisonLevels)return esc(change.after);const statuses=tokenChanges(change);let index=0;return change.after.split(/(\d+(?:\.\d+)?%?)/g).map(part=>{if(!/^\d/.test(part))return esc(part).replace(/\(\+/g,'<wbr>(+');const status=statuses[index++];return status==='same'?esc(part):'<span class="'+status+'">'+esc(part)+'</span>';}).join('');}
-function imageTag(key,cls,alt){return images[key]?'<img class="'+cls+'" src="'+images[key]+'" alt="'+esc(alt)+'" loading="lazy" decoding="async">':'';}
-function skillKey(title){return title.match(/\((?:데비 )?([A-Z]+)\)/)?.[1]||'';}
-function masteryWeapon(g){
-  const text=[g.title,...g.changes.map(c=>c.label)].join(' ');
-  return text.includes('숙련도')?['단검','양손검','도끼','쌍검','권총','돌격 소총','저격총','글러브','톤파','방망이','망치','활','석궁','레이피어','창','투척','암기','기타','쌍절곤','채찍','카메라','아르카나','VF의수'].find(weapon=>text.includes(weapon))||'':'';
-}
-function isSingleValue(c){return numericTokens(c.after).length===1&&(numericTokens(c.before).length===1||c.new);}
-
-const closeEnough=(a,b)=>Math.abs(a-b)<1e-8;
-const cleanDelta=value=>Math.round(value*1e6)/1e6;
-function formulaTerms(value){
-  const terms=value.match(/\([^()]*\)|[^()]+/g)||[];
-  if(terms.join('')!==value)return null;
-  const parsed=[];
-  for(const text of terms){
-    const matches=[...text.matchAll(/[0-9]+(?:\.[0-9]+)?(?:\/[0-9]+(?:\.[0-9]+)?)*/g)];
-    if(matches.length!==1){parsed.push({text});continue;}
-    const match=matches[0],prefix=text.slice(0,match.index),suffix=text.slice(match.index+match[0].length);
-    parsed.push({text,values:match[0].split('/').map(Number),prefix,suffix,unit:(suffix.match(/^(%|초|m)/)||['',''])[1],template:(prefix+'#'+suffix).replace(/\s/g,'')});
-  }
-  if(parsed.length&&parsed[0].values&&!parsed[0].unit&&parsed[parsed.length-1].text.trim()==='%')parsed[0].unit='%';
-  return parsed;
-}
-function levelGrowthLabel(metric){
-  return '레벨당 '+(metric.endsWith('증가량')?metric:metric.replace(/량$/,'').replace(/ 증가$/,'').trim()+' 증가량');
-}
-function linearMetric(change,term,indexed=false){
-  const prefix=term.prefix.replace(/[()+]/g,'').trim().replace(/의\s*$/,'').trim();
-  if(term.text.trim().startsWith('(+'))return prefix+' 계수';
-  if(term.text.trim().startsWith('(')&&term.unit==='%'&&['공격력','스킬 증폭','추가 공격력','최대 체력','추가 체력'].includes(prefix))return prefix+' 계수';
-  if(term.text.trim().startsWith('(')&&prefix==='최대')return '최대 '+(change.label.includes('체력 회복량')?'체력 회복량':change.label);
-  if(change.label==='받는 스킬 피해 감소')return '피해 감소 계수';
-  const proportion=change.label.match(/(?:피해량|체력 회복량)\s+(.+?)의$/);
-  if(proportion)return proportion[1]+' 계수';
-  if(change.label.includes('대신 받는 피해량'))return change.label;
-  if(change.label.includes('피해량'))return indexed?'피해량':'기본 피해량';
-  if(change.before.includes('(+')&&change.label.includes('체력 회복량'))return '기본 체력 회복량';
-  if(change.before.includes('(+')&&change.label.includes('보호막량'))return '기본 보호막량';
-  const label=change.label.replace(/^.*무기 숙련도 레벨\s*당\s*/,'레벨당 ');
-  const levelMetric=label.match(/^레벨\s*당\s+(.+)$/);
-  return levelMetric?'레벨당 '+levelMetric[1]:label;
-}
-function summarizeLinearTerm(change,term,delta){
-  const makePiece=(label,amount)=>{
-    const positive=amount>0,status=positive===(change.direction!=='lower')?'buff':'nerf';
-    return {label,amount:Math.abs(cleanDelta(amount)),unit:term.unit,status,verb:change.direction==='lower'?(positive?'증가':'감소'):(positive?'상향':'하향')};
-  };
-  if(delta.every(value=>closeEnough(value,delta[0])))return [makePiece(linearMetric(change,term),delta[0])];
-  if(delta.length<3)return null;
-  const step=cleanDelta(delta[1]-delta[0]);
-  if(closeEnough(step,0)||!delta.every((value,i)=>closeEnough(value,delta[0]+step*i)))return null;
-  const metric=linearMetric(change,term,true);
-  if(change.label==='쿨다운'&&term.values[1]<term.values[0]){
-    const slope=term.values[1]-term.values[0];
-    if(slope+step<=0&&term.values.every((value,i)=>closeEnough(value,term.values[0]+slope*i))){
-      const pieces=[];
-      if(!closeEnough(delta[0],0))pieces.push(makePiece('1레벨 쿨다운',delta[0]));
-      pieces.push({label:'레벨당 쿨다운 감소량',amount:Math.abs(step),unit:term.unit,status:step>0?'nerf':'buff',verb:step>0?'감소':'증가'});
-      return pieces;
+  <script>
+    const versionList = document.querySelector('.versions');
+    const selectedVersion = versionList?.querySelector('[aria-current="page"]');
+    if (selectedVersion) {
+      new ResizeObserver(() => {
+        versionList.style.scrollPaddingBlock = selectedVersion.offsetHeight + 'px';
+      }).observe(selectedVersion);
     }
-  }
-  const growthLabel=levelGrowthLabel(metric);
-  if(closeEnough(delta[0],0)||closeEnough(delta[0],step))return [makePiece(growthLabel,step)];
-  return [makePiece('1레벨 '+metric,delta[0]),makePiece(growthLabel,step)];
-}
-function linearSummary(change){
-  if(change.comparisonLevels)return change.comparisonLevels.map(c=>{
-    const delta=Number(numericTokens(c.after)[0])-Number(numericTokens(c.before)[0]);
-    return {label:c.level+'레벨 '+change.label,amount:Math.abs(delta),unit:c.after.replace(/[0-9.]/g,''),status:tokenChanges(c)[0],verb:delta<0?'감소':delta>0?'증가':'변동 없음'};
-  });
-  if(change.new)return null;
-  const before=formulaTerms(change.before),after=formulaTerms(change.after);
-  if(!before||!after||before.length!==after.length)return null;
-  const summary=[];
-  for(let i=0;i<before.length;i++){
-    const a=before[i],b=after[i];
-    if(!a.values||!b.values){if(a.text.replace(/\s/g,'')!==b.text.replace(/\s/g,''))return null;continue;}
-    if(a.values.length!==b.values.length||a.unit!==b.unit)return null;
-    if(a.template!==b.template){
-      const extraPrefix=a.prefix.trim()||b.prefix.trim();
-      const repeatedContext=(!a.prefix.trim()||!b.prefix.trim())&&extraPrefix&&change.label.replace(/\s/g,'').endsWith(extraPrefix.replace(/\s/g,''))&&a.suffix.replace(/\s/g,'')===b.suffix.replace(/\s/g,'');
-      if(!repeatedContext)return null;
+const menus = [...document.querySelectorAll('.mobile-nav details')];
+const currentMobileVersion = document.querySelector('.mobile-nav a[aria-current="page"]');
+if (currentMobileVersion) {
+  const menu = currentMobileVersion.closest('details');
+  const list = currentMobileVersion.closest('ul');
+  // Position the row before the open list is painted, including on reopens.
+  new MutationObserver(() => {
+    if (!menu.open) return;
+    const row = currentMobileVersion.getBoundingClientRect();
+    const top = row.top - list.getBoundingClientRect().top - list.clientTop;
+    if (top < 0 || top + row.height > list.clientHeight) {
+      list.scrollTop += top - (list.clientHeight - row.height) / 2;
     }
-    const delta=a.values.map((value,j)=>cleanDelta(b.values[j]-value));
-    if(delta.every(value=>closeEnough(value,0)))continue;
-    const pieces=summarizeLinearTerm(change,a,delta);
-    if(!pieces)return null;
-    summary.push(...pieces);
-  }
-  return summary.length?summary:null;
+  }).observe(menu, {attributes:true, attributeFilter:['open']});
 }
-function renderLinearSummary(change,summary){
-  const itemLabel=change.label.replace(/\s/g,'');
-  const pieces=summary.map(piece=>{
-    const label=piece.label.replace(/\s/g,'')===itemLabel?'':esc(piece.label)+' ';
-    return label+'<strong class="'+piece.status+'">'+(piece.status==='same'?'변동 없음':piece.amount+esc(piece.unit)+' '+piece.verb)+'</strong>';
-  }).join(' · ');
-  return '<span class="linear-summary" title="'+esc(change.before+' → '+change.after)+'">['+pieces+']</span>';
-}
-function groupTitle(group){
-  return esc(group.title)+(group.unique?' <span class="effect-tag">'+esc(group.uniqueLabel||'[고유 장착 효과]')+'</span>':'');
-}
-function groupIcon(target,group){
-  if(group.icon===false)return '';
-  const key=group.icon||skillKey(group.title),weapon=masteryWeapon(group),iconKey=weapon?'무기|'+weapon:target.name+'|'+key;
-  return images[iconKey]?imageTag(iconKey,'context-icon'+(weapon?' weapon':''),weapon?weapon+' 무기 아이콘':target.name+' '+group.title+' 아이콘'):'';
-}
-function renderChange(target,group,change,sharedHeading=false){
-  const generic=['기본 능력치','능력치','특성 효과','스킬 효과','안내'].includes(group.title);
-  const context=generic||sharedHeading?'':groupTitle(group)+' · ';
-  const icon=sharedHeading?'':groupIcon(target,group);
-  const layout=isSingleValue(change)?'inline':'stacked';
-  const summary=linearSummary(change);
-  return '<div class="change" data-change="'+change.id+'" data-layout="'+layout+'"'+(summary?' data-summary="linear"':'')+'><div class="label">'+icon+'<span>'+context+esc(change.label)+(summary?renderLinearSummary(change,summary):'')+(change.new?'<span class="new-tag">신규</span>':'')+'</span></div><div class="values'+(layout==='stacked'?' multivalue':'')+'"><span class="before" aria-label="변경 전">'+esc(change.before).replace(/\(\+/g,'<wbr>(+')+'</span><span class="arrow" aria-hidden="true">→</span><span class="after" aria-label="변경 후">'+highlightChanges(change)+'</span></div></div>';
-}
-function renderGroup(target,group){
-  const sharedHeading=(group.changes.length>0||group.notes.length>0)&&!['기본 능력치','능력치','특성 효과','스킬 효과','안내'].includes(group.title);
-  const rows=group.changes.map(change=>renderChange(target,group,change,sharedHeading)).join('')+group.notes.map(note=>'<p class="group-note">'+esc(note)+'</p>').join('');
-  return sharedHeading?'<div class="change-group"><h4 class="change-group-title">'+groupIcon(target,group)+'<span>'+groupTitle(group)+'</span></h4>'+rows+'</div>':rows;
-}
-function render(){
-  const chosen=patch.targets;
-  const changeCount=chosen.reduce((n,target)=>n+target.groups.reduce((m,group)=>m+group.changes.length,0),0);
-  const noteCount=chosen.reduce((n,t)=>n+t.groups.reduce((m,g)=>m+g.notes.length,0),0);$('count').textContent=chosen.length+'개 대상 · '+changeCount+'개 수치 변경'+(noteCount?' · '+noteCount+'개 추가 안내':'');
-  $('content').innerHTML=categories.map(cat=>{
-    const targets=chosen.filter(target=>target.category===cat);
-    if(!targets.length)return '';
-    return '<section><h2>'+cat+' <small style="font-size:14px;color:#9aabc5">'+targets.length+'</small></h2><div class="grid">'+targets.map(target=>{
-      const status=targetStatus(target);
-      const reason=target.reason?'<p class="card-reason"><small>조정 사유 · 공식 원문</small>'+esc(target.reason).replace(/\n/g,'<br>')+'</p>':'';
-      const groups=target.groups.map(group=>renderGroup(target,group)).join('');
-      return '<article class="card" data-category="'+esc(cat)+'" data-target="'+esc(target.name)+'"><div class="head" data-status="'+status+'"><div class="identity">'+imageTag(target.name,'target-icon',target.name)+'<h3>'+esc(target.name)+'</h3></div><span class="badge '+status+'">'+esc(target.badge||labels[status])+'</span></div>'+reason+groups+'</article>';
-    }).join('')+'</div></section>';
-  }).join('')||'<p>표시할 패치 내용이 없습니다.</p>';
-}
-render();
-</script>
-
-<script data-category-navigation>
-(() => {
-  const categories = [{"name":"버그 수정","id":"category-bug-fixes","count":1}];
-  const surface = document.querySelector('.category-toc-surface');
-  const navigation = document.querySelector('.category-toc');
-  const toggle = document.querySelector('.category-toc-fab');
-  const close = document.querySelector('.category-toc-close');
-  const heading = navigation.querySelector('.category-toc-heading');
-  const list = navigation.querySelector('ul');
-  const footer = navigation.querySelector('.category-toc-footer');
-  const smallScreen = window.matchMedia('(max-width:1200px)');
-  const sections = Array.from(document.querySelectorAll('#content>section'));
-  const links = Array.from(navigation.querySelectorAll('a'));
-  function updatePanelHeight() {
-    const limit = parseFloat(window.getComputedStyle(navigation).maxHeight);
-    const height = heading.offsetHeight + list.scrollHeight + footer.offsetHeight + surface.offsetHeight - surface.clientHeight;
-    surface.style.setProperty('--toc-panel-height', Math.ceil(Math.min(height, limit)) + 'px');
-  }
-  function setOpen(open, restoreFocus = false) {
-    const expanded = open && smallScreen.matches;
-    if (expanded) updatePanelHeight();
-    surface.classList.toggle('is-open', expanded);
-    toggle.setAttribute('aria-expanded', String(expanded));
-    toggle.inert = expanded;
-    navigation.inert = smallScreen.matches && !expanded;
-    navigation.setAttribute('aria-hidden', String(smallScreen.matches && !expanded));
-    if (expanded) close.focus({ preventScroll: true });
-    else if (restoreFocus && smallScreen.matches) toggle.focus({ preventScroll: true });
-  }
-  toggle.addEventListener('click', () => setOpen(true));
-  close.addEventListener('click', () => setOpen(false, true));
-  navigation.addEventListener('click', event => {
-    if (smallScreen.matches && event.target.closest('a')) setOpen(false, true);
-  });
-  document.addEventListener('pointerdown', event => {
-    if (smallScreen.matches && surface.classList.contains('is-open') && !surface.contains(event.target)) setOpen(false);
-  });
-  document.addEventListener('keydown', event => {
-    if (event.key === 'Escape' && toggle.getAttribute('aria-expanded') === 'true') setOpen(false, true);
-  });
-  smallScreen.addEventListener('change', () => setOpen(false));
-  for (const section of sections) {
-    const name = section.querySelector('[data-category]')?.getAttribute('data-category');
-    const category = categories.find(category => category.name === name);
-    if (category) section.id = category.id;
-  }
-  function updateCurrentCategory() {
-    let current = sections[0]?.id;
-    for (const section of sections) {
-      if (section.getBoundingClientRect().top <= 96) current = section.id;
+function closeMenus() { menus.forEach(menu => { menu.open = false; }); }
+document.addEventListener('click', event => {
+  if (!event.target.closest('.mobile-nav')) closeMenus();
+});
+document.addEventListener('keydown', event => {
+  if (event.key !== 'Escape') return;
+  const menu = menus.find(item => item.open);
+  if (menu) { menu.open = false; menu.querySelector('summary').focus(); }
+});
+    document.addEventListener('click', event => {
+      const versionLink = event.target.closest('a[data-version]');
+      if (versionLink && window.parent !== window && new URLSearchParams(location.search).has('compare') &&
+          !event.ctrlKey && !event.metaKey && !event.shiftKey && !event.altKey && !event.button) {
+        event.preventDefault();
+        closeMenus();
+        if (versionLink.hasAttribute('aria-current')) scrollTo(0, 0);
+        else window.parent.postMessage({ type: 'er-patch-version', version: versionLink.dataset.version }, '*');
+        return;
+      }
+      const localLink = event.target.closest('nav a[href^="#"]');
+      if (localLink) {
+        closeMenus();
+        document.getElementById(localLink.hash.slice(1))?.focus({ preventScroll: true });
+      }
+    });
+    const categoryHeadings = [...document.querySelectorAll('#content > section > h2')];
+    const categoryLinks = [...document.querySelectorAll('nav a[href^="#"]')];
+    let pending = false;
+    function showLocation() {
+      pending = false;
+      const offset = matchMedia('(max-width: 992px)').matches ? 72 : 26;
+      const heading = categoryHeadings.findLast(item => item.getBoundingClientRect().top <= offset) || categoryHeadings[0];
+      for (const link of categoryLinks) {
+        if (link.hash === '#' + heading.id) link.setAttribute('aria-current', 'location');
+        else link.removeAttribute('aria-current');
+      }
     }
-    for (const link of links) {
-      if (link.getAttribute('href') === '#' + current) link.setAttribute('aria-current', 'location');
-      else link.removeAttribute('aria-current');
-    }
-  }
-  let scheduled = false;
-  window.addEventListener('scroll', () => {
-    if (scheduled) return;
-    scheduled = true;
-    window.requestAnimationFrame(() => { scheduled = false; updateCurrentCategory(); });
-  }, { passive: true });
-  window.addEventListener('resize', () => {
-    if (smallScreen.matches && surface.classList.contains('is-open')) updatePanelHeight();
-    updateCurrentCategory();
-  });
-  window.addEventListener('hashchange', updateCurrentCategory);
-  const destination = sections.find(section => '#' + section.id === location.hash);
-  if (destination) destination.scrollIntoView();
-  setOpen(false);
-  updateCurrentCategory();
-})();
-</script>
-<script data-erpatch-patch-nav>
-(()=>{
-  const nav=document.querySelector('.patch-sidebar');
-  if(!nav)return;
-  const button=nav.querySelector('.patch-picker');
-  const action=button.querySelector('.patch-picker-action');
-  const list=nav.querySelector('.patch-list');
-  function setOpen(open){
-    nav.dataset.open=String(open);
-    button.setAttribute('aria-expanded',String(open));
-    action.textContent=open?'닫기':'다른 패치 보기';
-    if(open){
-      const current=list.querySelector('[aria-current="page"]');
-      list.scrollTop=current.offsetTop-list.offsetTop;
-    }
-  }
-  button.addEventListener('click',()=>setOpen(button.getAttribute('aria-expanded')!=='true'));
-  nav.addEventListener('keydown',event=>{
-    if(event.key==='Escape'&&button.getAttribute('aria-expanded')==='true'){
-      setOpen(false);button.focus();event.preventDefault();
-    }
-  });
-  window.matchMedia('(max-width:800px)').addEventListener('change',()=>setOpen(false));
-})();
-</script>
+    function scheduleLocation() { if (!pending) { pending = true; requestAnimationFrame(showLocation); } }
+    window.addEventListener('scroll', scheduleLocation, { passive: true });
+    window.addEventListener('resize', scheduleLocation);
+    showLocation();
+  </script>
 </body>
 </html>
