@@ -1,0 +1,336 @@
+<!doctype html>
+<html lang="ko" class="capsule-scrollbar">
+<head>
+  <!-- Google tag (gtag.js): published site only -->
+  <script data-erpatch-analytics>
+  (() => {
+    const site = new URL("https://sinoso.github.io/er_patch_pages/");
+    const published = location.origin === site.origin && location.pathname.startsWith(site.pathname);
+    if (!published) return;
+    const options = {};
+    // Consume the original referral only on the destination of an immediate redirect.
+    try {
+      const pending = JSON.parse(sessionStorage.getItem("erpatch:redirect-attribution"));
+      sessionStorage.removeItem("erpatch:redirect-attribution");
+      if (pending && pending.destination === location.href &&
+          Date.now() - pending.time >= 0 && Date.now() - pending.time < 30000 &&
+          typeof pending.referrer === 'string') {
+        options.page_referrer = pending.referrer;
+      }
+    } catch (_) {}
+    window.dataLayer = window.dataLayer || [];
+    window.gtag = window.gtag || function () { window.dataLayer.push(arguments); };
+    window.gtag('js', new Date());
+    window.gtag('config', "G-HRW2H09PB5", options);
+    const tag = document.createElement('script');
+    tag.async = true;
+    tag.src = "https://www.googletagmanager.com/gtag/js?id=G-HRW2H09PB5";
+    document.head.appendChild(tag);
+  })();
+  </script>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#0c111c">
+  <title>이터널 리턴 13.2a 패치노트</title>
+  <style>
+    :root {
+      color-scheme: dark;
+      --page: #0c111c; --card: #151e2d; --rule: #2c374b; --subtle-rule: #283346;
+      --text: #edf2fa; --secondary: #a5b3ca; --old: #97a6bc; --accent: #b4b5ff;
+      --buff: #65e7a4; --nerf: #ff858e; --mixed: #ffd479;
+    }
+    * { box-sizing: border-box; }
+    body { margin: 0; background: var(--page); color: var(--text); font: 16px/1.6 "Malgun Gothic", "Apple SD Gothic Neo", sans-serif; }
+    a { color: var(--accent); }
+    :focus-visible { outline: 2px solid var(--accent); outline-offset: 3px; }
+    .sr-only, .skip:not(:focus) { position: absolute; width: 1px; height: 1px; padding: 0; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
+    .skip:focus { position: fixed; z-index: 10; inset: 6px auto auto 6px; padding: 8px 14px; background: var(--card); }
+    .shell {
+      display: grid;
+      grid-template-areas: "versions main contents";
+      grid-template-columns: clamp(136px, 14vw, 190px) minmax(0, 1fr) clamp(112px, 10vw, 144px);
+      gap: clamp(16px, 1.8vw, 28px);
+      align-items: start;
+      max-width: 1400px;
+      margin: auto;
+      padding: 40px clamp(16px, 2vw, 24px);
+    }
+    main { grid-area: main; min-width: 0; }
+    .sidebar, .contents-nav { position: sticky; top: 28px; display: flex; flex-direction: column; min-width: 0; max-height: calc(100vh - 56px); }
+    .sidebar { grid-area: versions; }
+    .contents-nav { grid-area: contents; padding-inline-start: 8px; border-inline-start: 1px solid var(--rule); }
+    .sidebar nav { display: flex; flex-direction: column; min-height: 0; }
+    .nav-title { flex: none; }
+    .sidebar :focus-visible, .contents-nav :focus-visible { outline-offset: -2px; }
+    nav ul { list-style: none; margin: 0; padding: 0; }
+    nav a { text-decoration: none; }
+    .nav-title { margin: 0 0 10px; padding-inline: 12px; font-size: 16px; font-weight: 700; color: var(--secondary); }
+    .nav-title a { color: inherit; text-decoration: underline; text-underline-offset: 4px; text-decoration-color: #526079; }
+    .nav-title a:hover { color: var(--text); }
+    .versions, .contents { min-height: 0; overflow-y: auto; }
+    .versions { overscroll-behavior-y: contain; }
+    .versions > li:not(:last-child) { margin-block-end: 5px; }
+    .versions > li:has(> [aria-current="page"]) { position: sticky; inset-block: 0; z-index: 1; background: var(--page); }
+    .versions a, .contents a { display: block; border: 1px solid transparent; border-radius: 9px; padding: 9px 11px; color: var(--secondary); }
+    .versions a:hover, .contents a:hover, .mobile-nav li a:hover { background: #202d41; color: var(--text); }
+    .versions a[aria-current="page"] { background: #1b2638; color: var(--text); border-color: #465477; }
+    .versions strong, .versions small { display: block; }
+    .versions strong { font-size: 18px; }
+    .versions small { margin-top: 2px; font-size: 14px; color: var(--old); }
+    .contents a { padding-block: 5px; overflow-wrap: anywhere; }
+    .contents a[aria-current="location"] { color: var(--accent); background: #191f32; }
+    .mobile-nav { display: none; }
+    header .eyebrow { margin: 0; color: var(--accent); font-size: 14px; letter-spacing: .13em; }
+    h1 { margin: 5px 0 6px; font-size: clamp(32px, 4vw, 48px); letter-spacing: -.035em; line-height: 1.3; word-break: keep-all; }
+    h1 span { color: #a9aaff; }
+    header time, .overview .count { color: var(--secondary); }
+    .overview { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 8px 20px; margin: 18px 0; }
+    .overview .count { margin: 0; font-size: 14px; }
+    .legend { display: flex; flex-wrap: wrap; justify-content: flex-end; align-items: center; gap: 5px 8px; max-width: 100%; margin-left: auto; }
+    .badge { display: inline-block; flex: none; padding: 2px 9px; border: 1px solid currentColor; border-radius: 999px; white-space: nowrap; font-size: 14px; line-height: 1.45; }
+    .buff { color: var(--buff); } .nerf { color: var(--nerf); } .mixed { color: var(--mixed); }
+    .fix { color: #92c7ff; }
+    .head[data-status="fix"] { background: rgb(131 189 255 / 8%); }
+    .notice { margin: 4px 0 0; color: var(--secondary); }
+    .artwork { padding: 9px 16px; border-top: 1px solid var(--rule); }
+    .artwork summary { cursor: pointer; color: var(--secondary); }
+    .artwork figure { margin: 8px 0; }
+    .artwork img { display: block; max-width: 100%; height: auto; }
+    .artwork figcaption { margin-top: 5px; font-size: 14px; }
+    .release-card { border: 1px solid var(--rule); border-radius: 14px; background: var(--card); }
+    .release-card summary { display: flex; align-items: center; gap: 12px; padding: 14px 18px; cursor: pointer; }
+    .release-card summary::after { content: '펼치기'; margin-left: auto; color: var(--accent); font-size: 14px; white-space: nowrap; }
+    .release-card[open] summary::after { content: '접기'; }
+    .release-card summary strong, .release-card summary small { display: block; }
+    .release-card summary strong { font-size: 22px; }
+    .release-card summary small { color: var(--secondary); font-size: 14px; }
+    .release-copy { padding: 0 18px 12px; overflow-wrap: anywhere; }
+    .release-copy p, .release-copy ul { margin: 8px 0; }
+    .release-skill { margin-top: 16px; padding-top: 12px; border-top: 1px solid var(--rule); }
+    .release-skill h4 { display: flex; gap: 8px; align-items: center; margin: 0; font-size: 18px; }
+    .release-skill li[data-depth="1"] { margin-inline-start: 1em; }
+    section > h2 { margin: 28px 0 11px; font-size: 26px; line-height: 1.4; letter-spacing: -.025em; scroll-margin-top: 16px; }
+    section > h2 small { margin-left: .15em; font-size: 14px; color: var(--secondary); font-weight: 500; }
+    .cards { display: grid; grid-template-columns: minmax(0, 1fr); gap: 14px; }
+    .card { container: patch-card / inline-size; min-width: 0; background: var(--card); border: 1px solid var(--rule); border-radius: 14px; overflow: hidden; }
+    .head { display: flex; gap: 13px; align-items: center; padding: 14px 18px; border-bottom: 1px solid var(--rule); }
+    .head[data-status="buff"] { background: rgb(101 231 164 / 8%); }
+    .head[data-status="nerf"] { background: rgb(255 133 142 / 8%); }
+    .head[data-status="mixed"] { background: rgb(255 212 121 / 8%); }
+    .target-icon { width: 62px; height: 62px; flex: none; object-fit: contain; background: #0d1421; border: 1px solid #35415a; border-radius: 10px; }
+    .identity { min-width: 0; flex: 1; display: flex; flex-wrap: wrap; align-items: center; gap: 3px 10px; }
+    .identity h3 { flex: 1 0 auto; width: max-content; max-width: 100%; margin: 0; font-size: 22px; line-height: 1.4; word-break: keep-all; overflow-wrap: anywhere; }
+    .card-reason { margin: 0; padding: 11px 18px 13px; background: #111a28; color: #bcc9db; border-bottom: 1px solid var(--rule); }
+    .card-reason small { display: block; margin-bottom: 3px; color: var(--old); font-size: 14px; }
+    .reason-copy { display: block; max-inline-size: 44em; white-space: pre-wrap; line-height: 1.7; overflow-wrap: anywhere; }
+    .change-group { border-bottom: 1px solid var(--subtle-rule); }
+    .change-group:last-child { border-bottom: 0; }
+    .change-group h4 { display: flex; align-items: center; gap: 8px; margin: 0; padding: 10px 18px; border-bottom: 1px solid var(--subtle-rule); color: #dbe4f0; font-size: 18px; line-height: 1.55; }
+    .context-icon { width: 22px; height: 22px; flex: none; object-fit: contain; border-radius: 4px; background: #0d1421; }
+    .context-icon.weapon { padding: 2px; }
+    .effect-tag { display: inline-block; font-size: 14px; font-weight: 400; color: var(--secondary); }
+    .change { padding: 11px 18px; border-bottom: 1px solid var(--subtle-rule); }
+    .change:last-child { border-bottom: 0; }
+    .label { display: flex; flex-wrap: wrap; align-items: baseline; gap: 0 6px; margin: 0 0 3px; color: var(--secondary); line-height: 1.6; word-break: keep-all; overflow-wrap: anywhere; }
+    .linear-summary { display: inline-flex; max-width: 100%; min-width: 0; color: #d4deed; }
+    .delta-phrase { display: inline-block; max-width: 100%; }
+    .multiple { display: inline-flex; max-width: 100%; flex-wrap: wrap; gap: 0 8px; }
+    .new-tag { display: inline-block; padding: 0 5px; border: 1px solid #53637b; border-radius: 4px; background: #243146; color: #d5e0f0; font-size: 14px; }
+    .values { display: flex; flex-wrap: wrap; align-items: baseline; gap: 0 10px; min-width: 0; font-size: 18px; line-height: 1.6; font-variant-numeric: tabular-nums; }
+    .value-side { min-width: 0; max-width: 100%; }
+    .before, .after { display: flex; flex-wrap: wrap; align-items: baseline; }
+    .before { color: var(--old); font-weight: 400; }
+    .after { color: var(--text); font-weight: 750; }
+    .arrow { color: var(--old); font-size: 16px; }
+    [data-layout="stacked"] .values { display: grid; grid-template-columns: minmax(0, 1fr); gap: 2px; }
+    [data-layout="stacked"] .arrow { display: none; }
+    .formula-term { display: inline-grid; grid-template-columns: minmax(0, 1fr); max-width: 100%; word-break: keep-all; overflow-wrap: anywhere; }
+    .term-text, .formula-term[data-pair]::after { grid-area: 1 / 1; }
+    /* Give the corresponding terms equal intrinsic width so both lines wrap together. */
+    .formula-term[data-pair]::after { content: attr(data-pair); visibility: hidden; user-select: none; pointer-events: none; }
+    .before .formula-term::after { font-weight: 750; }
+    .after .formula-term::after { font-weight: 400; }
+    .row-note, .group-note { margin: 0; color: var(--secondary); font-size: 14px; }
+    .row-note { margin-top: 3px; grid-column: 1 / -1; }
+    .group-note { padding: 6px 18px 9px; background: #111a28; border-bottom: 1px solid var(--subtle-rule); }
+    .group-note:last-child { border-bottom: 0; }
+    footer { display: flex; flex-wrap: wrap; gap: 5px 18px; align-items: baseline; margin-top: 34px; padding-top: 16px; border-top: 1px solid var(--rule); color: var(--secondary); font-size: 14px; }
+    footer p { flex-basis: 100%; margin: 0; }
+    footer a { text-underline-offset: 3px; }
+    @container patch-card (min-width: 640px) {
+      .change-group .change[data-layout="inline"] { display: grid; grid-template-columns: min(52%, 26rem) minmax(0, 1fr); column-gap: 18px; align-items: baseline; }
+      .change-group [data-layout="inline"] .label { margin: 0; }
+    }
+    @container patch-card (min-width: 720px) { .reason-copy { word-break: keep-all; } }
+    @container patch-card (max-width: 530px) { .multiple { flex-basis: 100%; flex-direction: column; align-items: flex-start; margin: 3px 0; } }
+    @media (min-width: 993px) and (max-height: 540px) {
+      .shell { padding-block: 12px; }
+      .sidebar, .contents-nav { top: 12px; max-height: calc(100vh - 24px); }
+    }
+    @media (max-width: 992px) {
+      .shell { display: block; padding: 0 15px 24px; }
+      .sidebar, .contents-nav { display: none; }
+      .mobile-nav { display: flex; position: sticky; z-index: 3; top: 0; justify-content: space-between; align-items: center; margin: 0 0 12px; padding: 4px 0; border-bottom: 1px solid #31405a; background: var(--page); }
+.mobile-nav details { position: relative; }
+.mobile-nav summary { display: flex; align-items: center; gap: 9px; min-height: 44px; padding: 4px 9px; border-radius: 5px; color: #dbe4f0; font-weight: 650; cursor: pointer; list-style: none; }
+.mobile-nav summary::-webkit-details-marker { display: none; }
+.mobile-nav summary::after { content: ""; width: 6px; height: 6px; border: solid var(--secondary); border-width: 0 1.5px 1.5px 0; transform: rotate(45deg); }
+.mobile-nav [open] summary::after { transform: rotate(225deg); }
+.mobile-nav ul { position: absolute; top: 100%; left: 0; min-width: 148px; max-height: calc(100dvh - 60px); overflow-y: auto; list-style: none; margin: 0; padding: 4px; border: 1px solid #435570; border-radius: 9px; background: #192436; box-shadow: 0 8px 20px #0007; }
+.mobile-nav details:last-child:not(:first-child) ul { left: auto; right: 0; }
+.mobile-nav li a { display: flex; align-items: center; padding: 6px 10px; min-height: 44px; border-radius: 5px; color: var(--text); text-decoration: none; }
+.mobile-nav li a[aria-current] { background: #28364d; }
+.mobile-nav .archive-link { margin-top: 4px; padding-top: 4px; border-top: 1px solid #435570; }
+.mobile-nav :focus-visible { outline-offset: -2px; }
+      section > h2 { margin: 21px 0 8px; scroll-margin-top: 64px; }
+      .overview { margin: 12px 0; gap: 5px 14px; }
+    }
+    @media (max-width: 530px) {
+      .head { padding: 11px 14px; gap: 9px; }
+      .target-icon { width: 48px; height: 48px; }
+      .identity h3 { font-size: 20px; }
+      .change, .change-group h4, .group-note, .card-reason { padding-inline: 14px; }
+      .legend { gap: 5px; }
+      .legend .badge { padding-inline: 7px; }
+      h1 { font-size: clamp(28px, 7.5vw, 34px); }
+    }
+    @media print {
+      :root { color-scheme: light; --text: #172030; --page: #fff; --card: #fff; --old: #485468; --secondary: #485468; --accent: #3f4578; --buff: #09653e; --nerf: #a32334; --mixed: #735000; }
+      .sidebar, .contents-nav, .mobile-nav, .skip { display: none; }
+      .shell { display: block; max-width: none; padding: 0; }
+      .card { break-inside: avoid; }
+      .card-reason, .group-note, .new-tag { background: white; color: var(--text); }
+      .linear-summary, .change-group h4 { color: var(--text); }
+    }
+@media screen and (forced-colors: none) {
+  .capsule-scrollbar {
+    --scrollbar-track: #111a29;
+    --scrollbar-thumb: #8193b3;
+    scrollbar-color: var(--scrollbar-thumb) var(--scrollbar-track);
+  }
+
+  @supports selector(::-webkit-scrollbar) {
+    /* Use the pseudo-elements for the exact shape in browsers that support both APIs. */
+    .capsule-scrollbar { scrollbar-color: auto; }
+    .capsule-scrollbar::-webkit-scrollbar { width: 16px; height: 16px; }
+    .capsule-scrollbar::-webkit-scrollbar-track { background-color: var(--scrollbar-track); }
+    .capsule-scrollbar::-webkit-scrollbar-thumb {
+      min-height: 36px;
+      min-width: 36px;
+      border: 4px solid transparent;
+      border-radius: 99px;
+      background-color: var(--scrollbar-thumb);
+      background-clip: padding-box;
+    }
+    .capsule-scrollbar::-webkit-scrollbar-thumb:hover { background-color: #a6b4d1; }
+    .capsule-scrollbar::-webkit-scrollbar-thumb:active { background-color: #b5b8f3; }
+  }
+}
+  </style>
+</head>
+<body>
+  <a class="skip" href="#main">패치 내용으로 건너뛰기</a>
+  <div class="shell">
+    <aside class="sidebar">
+      <nav aria-label="패치노트 목록">
+        <p class="nav-title"><a href="../archive.html">전체 패치 내역</a></p>
+        <ul class="versions capsule-scrollbar"><li><a href="../13.2d/index.html" data-version="13.2d"><strong>13.2d</strong><small>2026.12.02</small></a></li><li><a href="../13.2c/index.html" data-version="13.2c"><strong>13.2c</strong><small>2026.12.01</small></a></li><li><a href="../13.2b/index.html" data-version="13.2b"><strong>13.2b</strong><small>2026.11.27</small></a></li><li><a href="index.html" data-version="13.2a" aria-current="page"><strong>13.2a</strong><small>2026.11.26</small></a></li><li><a href="../13.2/index.html" data-version="13.2"><strong>13.2</strong><small>2026.11.26</small></a></li><li><a href="../13.1/index.html" data-version="13.1"><strong>13.1</strong><small>2026.11.19</small></a></li><li><a href="../13.0b/index.html" data-version="13.0b"><strong>13.0b</strong><small>2026.11.13</small></a></li><li><a href="../13.0a/index.html" data-version="13.0a"><strong>13.0a</strong><small>2026.11.12</small></a></li><li><a href="../13.0/index.html" data-version="13.0"><strong>13.0</strong><small>2026.11.12</small></a></li><li><a href="../12.7/index.html" data-version="12.7"><strong>12.7</strong><small>2026.10.29</small></a></li><li><a href="../12.6/index.html" data-version="12.6"><strong>12.6</strong><small>2026.10.15</small></a></li><li><a href="../12.5b/index.html" data-version="12.5b"><strong>12.5b</strong><small>2026.10.06</small></a></li><li><a href="../12.5a/index.html" data-version="12.5a"><strong>12.5a</strong><small>2026.10.02</small></a></li><li><a href="../12.5/index.html" data-version="12.5"><strong>12.5</strong><small>2026.10.01</small></a></li><li><a href="../12.4a/index.html" data-version="12.4a"><strong>12.4a</strong><small>2026.09.18</small></a></li><li><a href="../12.4/index.html" data-version="12.4"><strong>12.4</strong><small>2026.09.17</small></a></li><li><a href="../12.3a/index.html" data-version="12.3a"><strong>12.3a</strong><small>2026.09.07</small></a></li><li><a href="../12.3/index.html" data-version="12.3"><strong>12.3</strong><small>2026.09.03</small></a></li><li><a href="../12.2c/index.html" data-version="12.2c"><strong>12.2c</strong><small>2026.08.27</small></a></li><li><a href="../12.2b/index.html" data-version="12.2b"><strong>12.2b</strong><small>2026.08.25</small></a></li><li><a href="../12.2a/index.html" data-version="12.2a"><strong>12.2a</strong><small>2026.08.21</small></a></li><li><a href="../12.2/index.html" data-version="12.2"><strong>12.2</strong><small>2026.08.20</small></a></li><li><a href="../12.1b/index.html" data-version="12.1b"><strong>12.1b</strong><small>2026.08.14</small></a></li><li><a href="../12.1a/index.html" data-version="12.1a"><strong>12.1a</strong><small>2026.08.13</small></a></li><li><a href="../12.1/index.html" data-version="12.1"><strong>12.1</strong><small>2026.08.13</small></a></li><li><a href="../12.0b/index.html" data-version="12.0b"><strong>12.0b</strong><small>2026.08.10</small></a></li><li><a href="../12.0a/index.html" data-version="12.0a"><strong>12.0a</strong><small>2026.08.07</small></a></li><li><a href="../12.0/index.html" data-version="12.0"><strong>12.0</strong><small>2026.08.06</small></a></li></ul>
+      </nav>
+    </aside>
+    <nav class="contents-nav" aria-label="13.2a 목차">
+      <p class="nav-title">목차</p>
+      <ul class="contents capsule-scrollbar"><li><a href="#bug-fixes">버그 수정</a></li></ul>
+    </nav>
+    <nav class="mobile-nav" aria-label="패치 탐색">
+      <details name="navigation"><summary>패치 13.2a</summary><ul class="capsule-scrollbar"><li><a href="../13.2d/index.html" data-version="13.2d">13.2d 핫픽스</a></li><li><a href="../13.2c/index.html" data-version="13.2c">13.2c 핫픽스</a></li><li><a href="../13.2b/index.html" data-version="13.2b">13.2b 핫픽스</a></li><li><a href="index.html" data-version="13.2a" aria-current="page">13.2a 핫픽스</a></li><li><a href="../13.2/index.html" data-version="13.2">13.2</a></li><li><a href="../13.1/index.html" data-version="13.1">13.1</a></li><li><a href="../13.0b/index.html" data-version="13.0b">13.0b 핫픽스</a></li><li><a href="../13.0a/index.html" data-version="13.0a">13.0a 핫픽스</a></li><li><a href="../13.0/index.html" data-version="13.0">13.0</a></li><li><a href="../12.7/index.html" data-version="12.7">12.7</a></li><li><a href="../12.6/index.html" data-version="12.6">12.6</a></li><li><a href="../12.5b/index.html" data-version="12.5b">12.5b 핫픽스</a></li><li><a href="../12.5a/index.html" data-version="12.5a">12.5a 핫픽스</a></li><li><a href="../12.5/index.html" data-version="12.5">12.5</a></li><li><a href="../12.4a/index.html" data-version="12.4a">12.4a 핫픽스</a></li><li><a href="../12.4/index.html" data-version="12.4">12.4</a></li><li><a href="../12.3a/index.html" data-version="12.3a">12.3a 핫픽스</a></li><li><a href="../12.3/index.html" data-version="12.3">12.3</a></li><li><a href="../12.2c/index.html" data-version="12.2c">12.2c 핫픽스</a></li><li><a href="../12.2b/index.html" data-version="12.2b">12.2b 핫픽스</a></li><li><a href="../12.2a/index.html" data-version="12.2a">12.2a 핫픽스</a></li><li><a href="../12.2/index.html" data-version="12.2">12.2</a></li><li><a href="../12.1b/index.html" data-version="12.1b">12.1b 핫픽스</a></li><li><a href="../12.1a/index.html" data-version="12.1a">12.1a 핫픽스</a></li><li><a href="../12.1/index.html" data-version="12.1">12.1</a></li><li><a href="../12.0b/index.html" data-version="12.0b">12.0b 핫픽스</a></li><li><a href="../12.0a/index.html" data-version="12.0a">12.0a 핫픽스</a></li><li><a href="../12.0/index.html" data-version="12.0">12.0</a></li><li class="archive-link"><a href="../archive.html">전체 패치 내역</a></li></ul></details>
+      <details name="navigation"><summary>목차</summary><ul class="capsule-scrollbar"><li><a href="#bug-fixes">버그 수정</a></li></ul></details>
+    </nav>
+    <main id="main" tabindex="-1">
+      <header>
+        <p class="eyebrow" lang="en">ETERNAL RETURN · PATCH NOTES</p>
+        <h1>13.2a <span>핫픽스</span></h1>
+        <time datetime="2026-11-26">2026.11.26</time> · 23:30 적용 예정 (KST)
+        <p class="notice">단, 빌드 소요 시간에 따라 최대 30분 정도의 오차가 있을 수 있습니다.</p><p class="notice">※이 핫픽스는 클라이언트 업데이트가 필요합니다. 게임을 종료하고 업데이트를 받아주세요.
+※연습 모드 및 툴팁에는 일부 수정 사항이 적용되지 않을 수 있습니다.
+※PC/네트워크 이슈로 게임 종료 후 재접속 시 업데이트가 필요하며, 이 과정에서 재접속 지연 및 탈주 등 페널티가 발생할 수 있으니 유의 부탁드립니다.</p>
+      </header>
+      <div class="overview">
+        <p class="count">1개 대상 · 4개 안내</p>
+        <div class="legend" role="group" aria-label="변경 수치 범례"><span class="badge buff">▲ 버프</span><span class="badge nerf">▼ 너프</span><span class="badge mixed">↕ 조정</span><span class="badge fix">🔧 수정</span><span class="badge">동일한 수치는 기본색</span></div>
+      </div>
+      <div id="content"><section id="category-bug-fixes" aria-labelledby="bug-fixes"><h2 id="bug-fixes" tabindex="-1">버그 수정 <small>1</small></h2><div class="cards"><article class="card" data-target="버그 수정" aria-labelledby="target-note-1"><div class="head" data-status="fix"><div class="identity"><h3 id="target-note-1">버그 수정</h3><span class="badge fix">수정</span></div></div><p class="group-note">관찰일지에서 메이사가 출력되지 않는 문제 수정</p><p class="group-note">메이사 출시 컬렉션의 조건 아이템과 보상 아이템 이미지가 서로 바뀌어 표시되는 문제 수정</p><p class="group-note">언박싱 컬렉션 달성 시 다른 컬렉션 이름으로 알림 메시지가 출력되는 문제 수정</p><p class="group-note">성수 사용 시 효과 툴팁의 방어력 증가 수치가 잘못 출력되는 문제 수정</p></article></div></section></div>
+      <footer>
+        <p>이터널 리턴 비공식 패치노트 · 13.2a</p>
+        <a href="https://playeternalreturn.com/posts/news/3991?hl=ko-KR" target="_blank" rel="noopener">공식 13.2a 핫픽스</a>
+        <a href="https://drive.google.com/drive/folders/1bgW32L09YPpRgQKtH4C_TAd3Kr0N9Y90" target="_blank" rel="noopener">이미지 · 이터널 리턴 팬키트</a>
+        <span lang="en">© Nimble Neuron.</span>
+      <p>사이트 이용 경험을 개선하기 위해 Google Analytics로 방문 및 이용 통계를 수집합니다.</p></footer>
+    </main>
+  </div>
+  <script>
+    const versionList = document.querySelector('.versions');
+    const selectedVersion = versionList?.querySelector('[aria-current="page"]');
+    if (selectedVersion) {
+      new ResizeObserver(() => {
+        versionList.style.scrollPaddingBlock = selectedVersion.offsetHeight + 'px';
+      }).observe(selectedVersion);
+    }
+const menus = [...document.querySelectorAll('.mobile-nav details')];
+const currentMobileVersion = document.querySelector('.mobile-nav a[aria-current="page"]');
+if (currentMobileVersion) {
+  const menu = currentMobileVersion.closest('details');
+  const list = currentMobileVersion.closest('ul');
+  // Position the row before the open list is painted, including on reopens.
+  new MutationObserver(() => {
+    if (!menu.open) return;
+    const row = currentMobileVersion.getBoundingClientRect();
+    const top = row.top - list.getBoundingClientRect().top - list.clientTop;
+    if (top < 0 || top + row.height > list.clientHeight) {
+      list.scrollTop += top - (list.clientHeight - row.height) / 2;
+    }
+  }).observe(menu, {attributes:true, attributeFilter:['open']});
+}
+function closeMenus() { menus.forEach(menu => { menu.open = false; }); }
+document.addEventListener('click', event => {
+  if (!event.target.closest('.mobile-nav')) closeMenus();
+});
+document.addEventListener('keydown', event => {
+  if (event.key !== 'Escape') return;
+  const menu = menus.find(item => item.open);
+  if (menu) { menu.open = false; menu.querySelector('summary').focus(); }
+});
+    document.addEventListener('click', event => {
+      const versionLink = event.target.closest('a[data-version]');
+      if (versionLink && window.parent !== window && new URLSearchParams(location.search).has('compare') &&
+          !event.ctrlKey && !event.metaKey && !event.shiftKey && !event.altKey && !event.button) {
+        event.preventDefault();
+        closeMenus();
+        if (versionLink.hasAttribute('aria-current')) scrollTo(0, 0);
+        else window.parent.postMessage({ type: 'er-patch-version', version: versionLink.dataset.version }, '*');
+        return;
+      }
+      const localLink = event.target.closest('nav a[href^="#"]');
+      if (localLink) {
+        closeMenus();
+        document.getElementById(localLink.hash.slice(1))?.focus({ preventScroll: true });
+      }
+    });
+    const categoryHeadings = [...document.querySelectorAll('#content > section > h2')];
+    const categoryLinks = [...document.querySelectorAll('nav a[href^="#"]')];
+    let pending = false;
+    function showLocation() {
+      pending = false;
+      const offset = matchMedia('(max-width: 992px)').matches ? 72 : 26;
+      const heading = categoryHeadings.findLast(item => item.getBoundingClientRect().top <= offset) || categoryHeadings[0];
+      for (const link of categoryLinks) {
+        if (link.hash === '#' + heading.id) link.setAttribute('aria-current', 'location');
+        else link.removeAttribute('aria-current');
+      }
+    }
+    function scheduleLocation() { if (!pending) { pending = true; requestAnimationFrame(showLocation); } }
+    window.addEventListener('scroll', scheduleLocation, { passive: true });
+    window.addEventListener('resize', scheduleLocation);
+    showLocation();
+  </script>
+</body>
+</html>
